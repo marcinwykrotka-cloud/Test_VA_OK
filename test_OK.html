@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pokoleniowy Kompas HR – VIA Multiplier</title>
+<style>
+:root {
+  --plum: #2D1B4E; --violet: #5B2D8E; --lav: #9B72CF;
+  --gold: #D4A843; --wgold: #F0C060; --cream: #FAF7F2;
+  --white: #ffffff; --gray: #6B6B8A; --lightpur: #E8DEF8;
+  --bb: #2D1B4E; --x: #3D2460; --y: #4A2C8A; --z: #5B2D8E;
+  --ok: #1a6040; --myth: #8B0000; --warn: #c27700;
+  --radius: 10px; --shadow: 0 2px 12px rgba(45,27,78,0.10);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--cream); color: #222; min-height: 100vh; }
+a { color: var(--violet); }
+
+/* ── LAYOUT ─────────────────────────────── */
+.app { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
+
+/* ── MODE BAR ────────────────────────────── */
+.mode-bar { display: flex; gap: 8px; margin-bottom: 22px; }
+.mode-btn {
+  flex: 1; padding: 11px 8px; border: 1.5px solid #ddd; border-radius: 8px;
+  background: var(--white); color: #333; cursor: pointer; font-size: 13px;
+  font-weight: 600; transition: all .15s; text-align: center;
+}
+.mode-btn.active { background: var(--violet); color: #fff; border-color: var(--violet); }
+.mode-btn:not(.active):hover { border-color: var(--lav); }
+
+/* ── SCREENS ─────────────────────────────── */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ── HEADER ──────────────────────────────── */
+.hdr { background: var(--plum); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 5px; position: relative; overflow: hidden; }
+.hdr::after { content:''; position:absolute; right:-30px; top:-30px; width:140px; height:140px; border-radius:50%; background:var(--violet); opacity:.3; }
+.hdr .brand { font-size: 9px; letter-spacing: 3px; color: var(--lav); text-transform: uppercase; margin-bottom: 5px; }
+.hdr h1 { font-size: 22px; font-family: Georgia, serif; color: var(--wgold); position: relative; z-index: 1; }
+.hdr .sub { font-size: 12px; color: var(--lav); margin-top: 4px; }
+.gold-bar { height: 4px; background: var(--gold); border-radius: 0 0 4px 4px; margin-bottom: 18px; }
+
+/* ── NAME BOX ────────────────────────────── */
+.name-box { background: var(--white); border: 1.5px solid #e0d8f0; border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.name-box label { font-size: 13px; color: var(--gray); display: block; margin-bottom: 8px; font-weight: 500; }
+.name-box input {
+  width: 100%; padding: 11px 14px; border: 1.5px solid #ddd; border-radius: 8px;
+  font-size: 14px; background: var(--cream); color: #222; outline: none; transition: border-color .15s;
+}
+.name-box input:focus { border-color: var(--violet); }
+
+/* ── PROGRESS ─────────────────────────────── */
+.prog-wrap { margin-bottom: 18px; }
+.prog-bar { height: 7px; background: #e0d8f0; border-radius: 6px; overflow: hidden; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--violet), var(--gold)); border-radius: 6px; transition: width .35s; width: 0%; }
+.prog-label { font-size: 11px; color: var(--gray); margin-top: 5px; }
+
+/* ── QUESTION CARD ───────────────────────── */
+.q-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px 18px; margin-bottom: 14px; border-top: 3px solid var(--violet); }
+.q-sec { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--gold); font-weight: 700; margin-bottom: 3px; }
+.q-num { font-size: 10px; letter-spacing: 1px; color: var(--lav); font-weight: 700; margin-bottom: 7px; text-transform: uppercase; }
+.q-text { font-size: 14px; font-family: Georgia, serif; line-height: 1.6; color: #1a1a2e; margin-bottom: 14px; }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt {
+  display: flex; align-items: flex-start; gap: 11px; padding: 10px 13px;
+  border: 1.5px solid #e0d8f0; border-radius: 8px; cursor: pointer;
+  background: var(--cream); transition: border-color .15s, background .15s;
+}
+.opt:hover { border-color: var(--lav); background: #f0ebfb; }
+.opt.sel { border-color: var(--violet); background: #ede7f6; }
+.opt input[type=radio] { accent-color: var(--violet); width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; cursor: pointer; }
+.opt label { cursor: pointer; font-size: 13px; line-height: 1.45; color: #333; }
+
+/* ── BUTTONS ─────────────────────────────── */
+.btn { display: inline-block; padding: 13px 32px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; border: none; transition: all .2s; letter-spacing: .3px; }
+.btn-v { background: var(--violet); color: #fff; }
+.btn-v:hover { background: var(--plum); }
+.btn-sm { padding: 7px 16px; font-size: 11px; border: 1.5px solid #ddd; border-radius: 6px; background: var(--white); color: var(--gray); cursor: pointer; }
+.btn-sm:hover { background: #f0ebfb; border-color: var(--lav); }
+.btn-danger { border-color: #f5b7b1; color: #c0392b; }
+.btn-danger:hover { background: #fdecea; }
+.center { text-align: center; margin-top: 22px; }
+.submit-msg { font-size: 12px; text-align: center; margin-top: 10px; min-height: 20px; color: var(--ok); }
+.submit-err { color: #c0392b; }
+
+/* ── INDIVIDUAL RESULTS ──────────────────── */
+.res-box { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-top: 22px; }
+.res-head { background: var(--plum); padding: 22px 26px; }
+.res-title { font-size: 20px; font-family: Georgia, serif; color: var(--wgold); }
+.res-sub { font-size: 12px; color: var(--lav); margin-top: 4px; }
+.res-body { padding: 22px 26px; }
+.score-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 18px; }
+.sc { text-align: center; padding: 13px 6px; border-radius: 8px; }
+.sc .lbl { font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px; }
+.sc .val { font-size: 30px; font-family: Georgia, serif; font-weight: 700; }
+.gen-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 16px; }
+.gc { text-align: center; padding: 10px 4px; border-radius: 8px; }
+.gc .gl { font-size: 9px; font-weight: 700; margin-bottom: 3px; text-transform: uppercase; letter-spacing: .5px; }
+.gc .gv { font-size: 24px; font-family: Georgia, serif; font-weight: 700; }
+.ph3 { font-size: 13px; font-weight: 700; color: var(--plum); margin-bottom: 9px; padding-bottom: 5px; border-bottom: 2px solid var(--lightpur); }
+.myth-item { background: #fdf3d7; border-left: 3px solid var(--gold); padding: 9px 12px; border-radius: 0 6px 6px 0; margin-bottom: 8px; font-size: 12px; line-height: 1.5; color: #5a4500; }
+.tip-item { background: var(--lightpur); border-left: 3px solid var(--violet); padding: 9px 12px; border-radius: 0 6px 6px 0; margin-bottom: 8px; font-size: 12px; line-height: 1.5; color: var(--plum); }
+.divider { border: none; border-top: 1px solid #e0d8f0; margin: 16px 0; }
+
+/* ── DASHBOARD ───────────────────────────── */
+.dash-top { background: var(--plum); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.dash-top h2 { font-size: 17px; font-family: Georgia, serif; color: var(--wgold); }
+.dash-top .sub { font-size: 11px; color: var(--lav); margin-top: 2px; }
+.live-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--lav); }
+.pulse { width: 9px; height: 9px; border-radius: 50%; background: #4caf50; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+.stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 14px; }
+.stat { background: var(--white); border: 1.5px solid #e0d8f0; border-radius: 9px; padding: 14px 10px; text-align: center; box-shadow: var(--shadow); }
+.stat .sl { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--gray); font-weight: 700; margin-bottom: 4px; }
+.stat .sv { font-size: 28px; font-weight: 700; font-family: Georgia, serif; }
+
+.chart-card { background: var(--white); border: 1.5px solid #e0d8f0; border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.chart-title { font-size: 10px; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px; }
+
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.bar-lbl { font-size: 11.5px; color: #333; width: 102px; flex-shrink: 0; }
+.bar-wrap { flex: 1; background: #f0ebfb; border-radius: 5px; height: 22px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 5px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; transition: width .7s; }
+.bar-val { font-size: 11px; font-weight: 700; color: #fff; }
+
+.profile-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 10px; }
+.prof-box { border-radius: 8px; padding: 14px 8px; text-align: center; border: 1.5px solid #e0d8f0; }
+.prof-box .pn { font-size: 10px; font-weight: 700; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .5px; }
+.prof-box .pv { font-size: 26px; font-weight: 700; font-family: Georgia, serif; }
+.prof-box .pp { font-size: 11px; color: var(--gray); }
+
+.myth-bar-row { margin-bottom: 7px; }
+.myth-bar-row .ml { font-size: 11px; color: #333; margin-bottom: 3px; display: flex; justify-content: space-between; }
+.myth-bar-row .mb { background: #f0ebfb; border-radius: 3px; height: 13px; overflow: hidden; }
+.myth-bar-row .mf { height: 100%; border-radius: 3px; transition: width .7s; }
+
+.participant-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0; border-bottom: 1px solid #f0ebfb; gap: 8px;
+}
+.participant-row:last-child { border-bottom: none; }
+.p-name { font-size: 13px; font-weight: 600; color: #222; min-width: 100px; }
+.p-badge { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 12px; border: 1px solid; }
+.p-gen { font-size: 11px; color: var(--gray); flex: 1; text-align: right; }
+
+.spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid var(--lav); border-top-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 5px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.empty-state { text-align: center; padding: 50px 20px; color: var(--gray); }
+.empty-state p { font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--plum); }
+.empty-state small { font-size: 12px; line-height: 1.6; }
+
+.cta-box { background: var(--plum); padding: 18px 22px; border-radius: 9px; text-align: center; margin-top: 6px; }
+.cta-box .ct { font-size: 15px; font-family: Georgia, serif; color: var(--wgold); font-weight: 700; margin-bottom: 5px; }
+.cta-box .cs { font-size: 11px; color: var(--lav); }
+
+.dash-footer { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+
+/* ── RESPONSIVE ──────────────────────────── */
+@media (max-width: 480px) {
+  .score-grid { grid-template-columns: repeat(3,1fr); }
+  .gen-grid { grid-template-columns: repeat(2,1fr); }
+  .stat-row { grid-template-columns: repeat(3,1fr); }
+  .bar-lbl { width: 80px; font-size: 10px; }
+  .hdr h1 { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- MODE SWITCHER -->
+  <div class="mode-bar">
+    <button class="mode-btn active" id="btn-participant" onclick="setMode('participant')">&#128100; Uczestnik – wypełnij test</button>
+    <button class="mode-btn" id="btn-dashboard" onclick="setMode('dashboard')">&#128202; Prowadzący – dashboard live</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       WIDOK UCZESTNIKA
+  ════════════════════════════════════════════════════════ -->
+  <div id="scr-participant" class="screen active">
+
+    <div class="hdr">
+      <div class="brand">VIA Multiplier &middot; Szkolenia i Coaching</div>
+      <h1>Pokoleniowy Kompas HR</h1>
+      <div class="sub">Test diagnostyczny &middot; 15 pytań &middot; ok. 7 minut</div>
+    </div>
+    <div class="gold-bar"></div>
+
+    <div class="name-box">
+      <label for="name-input">Twoje imię (pojawi się na dashboardzie prowadzącego):</label>
+      <input type="text" id="name-input" placeholder="np. Anna K." maxlength="30" autocomplete="given-name">
+    </div>
+
+    <div class="prog-wrap">
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+      <div class="prog-label" id="prog-label">Odpowiedziano: 0 z 15</div>
+    </div>
+
+    <div id="q-container"></div>
+
+    <div class="center">
+      <button class="btn btn-v" onclick="submitTest()">Zobacz moje wyniki &rarr;</button>
+      <div class="submit-msg" id="submit-msg"></div>
+    </div>
+
+    <div id="ind-results"></div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       WIDOK PROWADZĄCEGO – DASHBOARD
+  ════════════════════════════════════════════════════════ -->
+  <div id="scr-dashboard" class="screen">
+
+    <div class="dash-top">
+      <div>
+        <h2>Dashboard grupy – live</h2>
+        <div class="sub">Wyniki aktualizują się co 10 sekund</div>
+      </div>
+      <div class="live-badge">
+        <div class="pulse"></div>
+        <span id="last-update">Ładowanie...</span>
+      </div>
+    </div>
+
+    <div id="dash-content">
+      <div class="empty-state">
+        <span class="spinner"></span>
+        <p style="margin-top:12px">Ładowanie danych...</p>
+      </div>
+    </div>
+
+    <div class="dash-footer">
+      <button class="btn btn-sm" onclick="loadDashboard()">&#8635; Odśwież ręcznie</button>
+      <button class="btn btn-sm btn-danger" onclick="clearSession()">&#128465; Wyczyść dane sesji</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     STORAGE – Firebase Realtime Database (darmowy plan)
+     Zastąp FIREBASE_URL swoim URL z Firebase Console
+     lub zostaw domyślny backend localStorage (tylko 1 przeglądarka)
+═══════════════════════════════════════════════════════════════ -->
+<script>
+// ─────────────────────────────────────────────
+// KONFIGURACJA STORAGE
+// Opcja A (domyślna): localStorage – działa lokalnie, tylko na 1 urządzeniu
+// Opcja B: Firebase – dane współdzielone między urządzeniami (wymaga konta Firebase)
+// Aby użyć Firebase: odkomentuj sekcję Firebase i wpisz swój URL
+// ─────────────────────────────────────────────
+
+var STORAGE_KEY = 'pokoleniowy_kompas_wyniki';
+var USE_FIREBASE = false;
+var FIREBASE_URL = 'WSTAW_TUTAJ_URL_FIREBASE'; // np. https://moj-projekt-default-rtdb.firebaseio.com
+
+async function storageGet() {
+  if (USE_FIREBASE && FIREBASE_URL !== 'WSTAW_TUTAJ_URL_FIREBASE') {
+    try {
+      var r = await fetch(FIREBASE_URL + '/wyniki.json');
+      var data = await r.json();
+      return data ? Object.values(data) : [];
+    } catch(e) { return getLocal(); }
+  }
+  return getLocal();
+}
+
+async function storageAdd(record) {
+  if (USE_FIREBASE && FIREBASE_URL !== 'WSTAW_TUTAJ_URL_FIREBASE') {
+    try {
+      await fetch(FIREBASE_URL + '/wyniki.json', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(record)
+      });
+      return;
+    } catch(e) {}
+  }
+  var arr = getLocal();
+  arr.push(record);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+async function storageClear() {
+  if (USE_FIREBASE && FIREBASE_URL !== 'WSTAW_TUTAJ_URL_FIREBASE') {
+    try { await fetch(FIREBASE_URL + '/wyniki.json', {method:'DELETE'}); } catch(e) {}
+  }
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+function getLocal() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e) { return []; }
+}
+
+// ─────────────────────────────────────────────
+// DANE PYTAŃ
+// ─────────────────────────────────────────────
+var QS = [
+  {sec:"Sekcja 1: Przekonania i mity",
+   txt:"Kiedy Z-etka pyta po tygodniu pracy o awans, my\u015bl\u0119 przede wszystkim:",
+   opts:[
+    {t:"Jest roszczeniowa \u2013 nie znaj\u0105 warto\u015bci cierpliwo\u015bci",w:{BB:2,X:2,Y:0,Z:0},myth:true},
+    {t:"Potrzebuje wiedzie\u0107, \u017ce jej wysi\u0142ek ma sens i kierunek",w:{BB:0,X:0,Y:2,Z:2},myth:false},
+    {t:"Nie pasuje do naszej kultury organizacyjnej",w:{BB:1,X:1,Y:0,Z:0},myth:true},
+    {t:"To okazja do rozmowy o jej warto\u015bciach i motywacji",w:{BB:0,X:0,Y:1,Z:2},myth:false}
+  ]},
+  {sec:"Sekcja 1: Przekonania i mity",
+   txt:"Baby Boomer nie u\u017cywa Slacka i preferuje telefon. Reaguj\u0119:",
+   opts:[
+    {t:"Dostosowuj\u0119 si\u0119 \u2013 dzwoni\u0119, skoro to dla niego wa\u017cne",w:{BB:2,X:1,Y:0,Z:0},myth:false},
+    {t:"Musi si\u0119 nauczy\u0107 nowych narz\u0119dzi \u2013 nie ma innej opcji",w:{BB:0,X:0,Y:1,Z:2},myth:true},
+    {t:"Rozumiem \u2013 wychowa\u0142 si\u0119 w innym \u015brodowisku komunikacyjnym",w:{BB:2,X:2,Y:0,Z:0},myth:false},
+    {t:"Ogranicza efektywno\u015b\u0107 ca\u0142ego zespo\u0142u",w:{BB:0,X:0,Y:1,Z:1},myth:true}
+  ]},
+  {sec:"Sekcja 1: Przekonania i mity",
+   txt:"Millennial z 5-letnim sta\u017cem m\u00f3wi, \u017ce chce work-life balance i nie zgadza si\u0119 na nadgodziny. Oceniam to jako:",
+   opts:[
+    {t:"Brak zaanga\u017cowania i lojalno\u015bci wobec firmy",w:{BB:2,X:1,Y:0,Z:0},myth:true},
+    {t:"Sygna\u0142 wypalenia \u2013 powinienem sprawdzi\u0107 jak si\u0119 naprawd\u0119 czuje",w:{BB:0,X:1,Y:2,Z:1},myth:false},
+    {t:"Uzasadnion\u0105 potrzeb\u0119, kt\u00f3r\u0105 mo\u017cna uwzgl\u0119dni\u0107 w planowaniu",w:{BB:0,X:1,Y:2,Z:2},myth:false},
+    {t:"Cech\u0119 pokoleniow\u0105 \u2013 Millenialsi po prostu tacy s\u0105",w:{BB:1,X:0,Y:0,Z:0},myth:true}
+  ]},
+  {sec:"Sekcja 1: Przekonania i mity",
+   txt:"Pokolenie X nie anga\u017cuje si\u0119 w inicjatywy integracyjne. Interpretujesz to jako:",
+   opts:[
+    {t:"Typowe \u2013 X-ki s\u0105 zamkni\u0119te i indywidualistyczne",w:{BB:0,X:0,Y:1,Z:1},myth:true},
+    {t:"Sygna\u0142, \u017ce te inicjatywy nie odpowiadaj\u0105 ich potrzebom",w:{BB:1,X:2,Y:1,Z:0},myth:false},
+    {t:"Mo\u017ce zbyt du\u017co pracy operacyjnej \u2013 nie maj\u0105 zasob\u00f3w",w:{BB:1,X:2,Y:0,Z:0},myth:false},
+    {t:"Problem z moj\u0105 komunikacj\u0105 \u2013 powinienem zapyta\u0107 wprost",w:{BB:0,X:1,Y:2,Z:1},myth:false}
+  ]},
+  {sec:"Sekcja 1: Przekonania i mity",
+   txt:"Zdanie: \"Ka\u017cde pokolenie jest inne i trzeba z ka\u017cdym rozmawia\u0107 inaczej\" \u2013 reaguj\u0119:",
+   opts:[
+    {t:"Przesada \u2013 ludzie s\u0105 lud\u017ami, niezale\u017cnie od wieku",w:{BB:0,X:0,Y:1,Z:0},myth:true},
+    {t:"Tak, ale r\u00f3\u017cnice dotycz\u0105 warto\u015bci i kontekstu, nie natury cz\u0142owieka",w:{BB:1,X:1,Y:2,Z:2},myth:false},
+    {t:"Zgadzam si\u0119 w 100% i staram si\u0119 to stosowa\u0107",w:{BB:1,X:1,Y:2,Z:2},myth:false},
+    {t:"To polityczna poprawno\u015b\u0107 \u2013 nie da si\u0119 wdro\u017cy\u0107 w codziennej pracy",w:{BB:0,X:0,Y:0,Z:0},myth:true}
+  ]},
+  {sec:"Sekcja 2: \u015awiadomo\u015b\u0107 w\u0142asnych reakcji",
+   txt:"Otrzymujesz mail od Z-etki: \"Nie widz\u0119 sensu w tym projekcie. Po co w og\u00f3le to robimy?\" Twoja pierwsza reakcja:",
+   opts:[
+    {t:"Irytacja \u2013 kto tak pisze do prze\u0142o\u017conego?",w:{BB:1,X:0,Y:0,Z:0},myth:false},
+    {t:"Ciekawo\u015b\u0107 \u2013 co stoi za tym pytaniem?",w:{BB:0,X:1,Y:2,Z:2},myth:false},
+    {t:"Niepok\u00f3j \u2013 mo\u017ce faktycznie co\u015b przegapi\u0142em?",w:{BB:0,X:1,Y:1,Z:0},myth:false},
+    {t:"Satysfakcja \u2013 zaanga\u017cowany pracownik zadaje pytania",w:{BB:0,X:0,Y:2,Z:2},myth:false}
+  ]},
+  {sec:"Sekcja 2: \u015awiadomo\u015b\u0107 w\u0142asnych reakcji",
+   txt:"Podczas spotkania online Baby Boomer przerywa co chwil\u0119 i m\u00f3wi d\u0142ugimi zdaniami. Zauwa\u017cam w sobie:",
+   opts:[
+    {t:"Niecierpliwo\u015b\u0107 \u2013 to nieefektywne",w:{BB:0,X:0,Y:1,Z:2},myth:false},
+    {t:"Szacunek \u2013 ma do\u015bwiadczenie i warto go s\u0142ucha\u0107",w:{BB:2,X:1,Y:0,Z:0},myth:false},
+    {t:"Ch\u0119\u0107 przerwania i skr\u00f3cenia rozmowy",w:{BB:0,X:0,Y:1,Z:2},myth:false},
+    {t:"Potrafi\u0119 zarz\u0105dza\u0107 emocjami i aktywnie s\u0142ucham",w:{BB:1,X:1,Y:1,Z:1},myth:false}
+  ]},
+  {sec:"Sekcja 2: \u015awiadomo\u015b\u0107 w\u0142asnych reakcji",
+   txt:"Zanim wy\u015blesz wa\u017cny komunikat do wielopokoleniowego zespo\u0142u, zatrzymujesz si\u0119 i pytasz siebie:",
+   opts:[
+    {t:"Czy to jest jasne i zwie\u017az\u0142e?",w:{BB:1,X:2,Y:1,Z:1},myth:false},
+    {t:"Jak r\u00f3\u017cne osoby mog\u0105 odebra\u0107 te s\u0142owa?",w:{BB:1,X:1,Y:2,Z:2},myth:false},
+    {t:"Zazwyczaj po prostu wysy\u0142am \u2013 nie analizuj\u0119",w:{BB:0,X:0,Y:0,Z:0},myth:false},
+    {t:"Czy uwzgl\u0119dniam j\u0119zyk i styl ka\u017cdego odbiorcy?",w:{BB:1,X:1,Y:2,Z:2},myth:false}
+  ]},
+  {sec:"Sekcja 2: \u015awiadomo\u015b\u0107 w\u0142asnych reakcji",
+   txt:"Tw\u00f3j komunikat wywo\u0142a\u0142 nieoczekiwan\u0105 z\u0142o\u015b\u0107 u kogo\u015b z innego pokolenia. Reagujesz:",
+   opts:[
+    {t:"T\u0142umacz\u0119, \u017ce zosta\u0142em \u017ale zrozumiany",w:{BB:1,X:1,Y:0,Z:0},myth:false},
+    {t:"Pytam, co w moim komunikacie tak zadzia\u0142a\u0142o",w:{BB:0,X:1,Y:2,Z:2},myth:false},
+    {t:"Staram si\u0119 naprawi\u0107 relacj\u0119, przepraszam",w:{BB:0,X:0,Y:2,Z:1},myth:false},
+    {t:"Analizuj\u0119, jak nast\u0119pnym razem sformu\u0142owa\u0107 inaczej",w:{BB:0,X:1,Y:2,Z:2},myth:false}
+  ]},
+  {sec:"Sekcja 2: \u015awiadomo\u015b\u0107 w\u0142asnych reakcji",
+   txt:"Poj\u0119cie \"reakcja automatyczna\" w kontekcie komunikacji interpersonalnej:",
+   opts:[
+    {t:"Znam i potrafi\u0119 rozpoznawa\u0107 moje w\u0142asne automatyczne reakcje",w:{BB:0,X:1,Y:2,Z:2},myth:false},
+    {t:"S\u0142ysza\u0142em, ale nie stosuj\u0119 w codziennej pracy",w:{BB:1,X:1,Y:1,Z:0},myth:false},
+    {t:"To psychologiczny jargon \u2013 wol\u0119 konkretne narz\u0119dzia",w:{BB:2,X:1,Y:0,Z:0},myth:false},
+    {t:"Rozumiem i aktywnie pracuj\u0119 nad \u015bwiadomo\u015bci\u0105 reakcji",w:{BB:0,X:1,Y:2,Z:2},myth:false}
+  ]},
+  {sec:"Sekcja 3: Strategie w praktyce HR",
+   txt:"Rozmowa rekrutacyjna z kandydatem z Gen Z. Jakie pytanie najlepiej zbada jego motywacj\u0119?",
+   opts:[
+    {t:"Dlaczego chce Pan/Pani pracowa\u0107 w naszej firmie?",w:{BB:2,X:1,Y:0,Z:0},myth:false},
+    {t:"Co dla Pana/Pani znaczy sensowna praca?",w:{BB:0,X:1,Y:2,Z:2},myth:false},
+    {t:"Gdzie widzi si\u0119 Pan/Pani za 5 lat?",w:{BB:2,X:1,Y:0,Z:0},myth:false},
+    {t:"Jakie projekty sprawiaj\u0105, \u017ce chce si\u0119 Panu/Pani wstawa\u0107 rano?",w:{BB:0,X:1,Y:2,Z:2},myth:false}
+  ]},
+  {sec:"Sekcja 3: Strategie w praktyce HR",
+   txt:"Przekazujesz feedback Baby Boomerowi, kt\u00f3ry ma problem z delegowaniem. Zaczynasz od:",
+   opts:[
+    {t:"Bezpo\u015bredniego wskazania problemu \u2013 szanuj\u0119 jego czas",w:{BB:2,X:2,Y:1,Z:0},myth:false},
+    {t:"Podkre\u015blenia jego autorytetu i do\u015bwiadczenia w zespole",w:{BB:2,X:1,Y:0,Z:0},myth:false},
+    {t:"Pytania o to, jak sam ocenia swoj\u0105 prac\u0119 z zespo\u0142em",w:{BB:1,X:2,Y:2,Z:1},myth:false},
+    {t:"Wyja\u015bnienia, jak delegowanie wp\u0142ynie na jego wyniki i status",w:{BB:2,X:1,Y:0,Z:0},myth:false}
+  ]},
+  {sec:"Sekcja 3: Strategie w praktyce HR",
+   txt:"Onboarding dla nowego Millenialsa z 3-letnim do\u015bwiadczeniem. Stawiasz na:",
+   opts:[
+    {t:"Szczeg\u00f3\u0142owy program z checklistami i procedurami",w:{BB:2,X:2,Y:0,Z:0},myth:false},
+    {t:"Buddy system + jasny cel na pierwsze 30/60/90 dni",w:{BB:0,X:1,Y:2,Z:2},myth:false},
+    {t:"Szybkie wrzucenie w projekty \u2013 nauczy si\u0119 w dzia\u0142aniu",w:{BB:0,X:0,Y:1,Z:2},myth:false},
+    {t:"Rozmow\u0119 o warto\u015bciach firmy i jej wp\u0142ywie spo\u0142ecznym",w:{BB:0,X:0,Y:2,Z:2},myth:false}
+  ]},
+  {sec:"Sekcja 3: Strategie w praktyce HR",
+   txt:"Napi\u0119cie w zespole: X-ki chc\u0105 telekonferencji, Z-etki wol\u0105 chat. Jako HR reagujesz:",
+   opts:[
+    {t:"Ustalasz jedno obowi\u0105zuj\u0105ce narz\u0119dzie dla wszystkich",w:{BB:2,X:1,Y:0,Z:0},myth:false},
+    {t:"Organizujesz rozmow\u0119 o potrzebach stoj\u0105cych za preferencjami",w:{BB:0,X:1,Y:2,Z:2},myth:false},
+    {t:"Wprowadzasz zasad\u0119: temat decyduje o narz\u0119dziu",w:{BB:1,X:2,Y:2,Z:1},myth:false},
+    {t:"Zostawiasz to zespo\u0142owi do samodzielnego ustalenia",w:{BB:0,X:1,Y:1,Z:1},myth:false}
+  ]},
+  {sec:"Sekcja 3: Strategie w praktyce HR",
+   txt:"Szkolenie z komunikacji ma obj\u0105\u0107 wszystkie pokolenia. Klucz do sukcesu to:",
+   opts:[
+    {t:"Jeden format dla wszystkich \u2013 r\u00f3wno\u015b\u0107 i sp\u00f3jno\u015b\u0107",w:{BB:2,X:1,Y:0,Z:0},myth:false},
+    {t:"Nagranie dost\u0119pne on-demand \u2013 ka\u017cdy kiedy chce",w:{BB:0,X:1,Y:1,Z:2},myth:false},
+    {t:"Mix: live + nagranie + materia\u0142y do pracy",w:{BB:1,X:2,Y:2,Z:2},myth:false},
+    {t:"Warsztaty z prawdziwymi sytuacjami z firmowej codzienno\u015bci",w:{BB:1,X:2,Y:2,Z:1},myth:false}
+  ]}
+];
+
+// ─────────────────────────────────────────────
+// STAN APLIKACJI
+// ─────────────────────────────────────────────
+var answers = new Array(15).fill(null);
+var submitted = false;
+var dashTimer = null;
+
+// ─────────────────────────────────────────────
+// TRYB WIDOKU
+// ─────────────────────────────────────────────
+function setMode(mode) {
+  document.getElementById('scr-participant').classList.remove('active');
+  document.getElementById('scr-dashboard').classList.remove('active');
+  document.getElementById('btn-participant').classList.remove('active');
+  document.getElementById('btn-dashboard').classList.remove('active');
+  document.getElementById('scr-' + mode).classList.add('active');
+  document.getElementById('btn-' + mode).classList.add('active');
+  if (mode === 'dashboard') {
+    loadDashboard();
+    if (!dashTimer) dashTimer = setInterval(loadDashboard, 10000);
+  } else {
+    if (dashTimer) { clearInterval(dashTimer); dashTimer = null; }
+  }
+}
+
+// ─────────────────────────────────────────────
+// BUDOWANIE PYTAŃ
+// ─────────────────────────────────────────────
+function buildQuestions() {
+  var html = '';
+  QS.forEach(function(q, qi) {
+    html += '<div class="q-card">';
+    html += '<div class="q-sec">' + q.sec + '</div>';
+    html += '<div class="q-num">Pytanie ' + (qi + 1) + ' z 15</div>';
+    html += '<div class="q-text">' + q.txt + '</div>';
+    html += '<div class="opts">';
+    ['A','B','C','D'].forEach(function(ltr, oi) {
+      html += '<div class="opt" id="opt-' + qi + '-' + oi + '" onclick="pickAnswer(' + qi + ',' + oi + ')">';
+      html += '<input type="radio" name="q' + qi + '" id="r' + qi + 'o' + oi + '">';
+      html += '<label for="r' + qi + 'o' + oi + '">' + q.opts[oi].t + '</label>';
+      html += '</div>';
+    });
+    html += '</div></div>';
+  });
+  document.getElementById('q-container').innerHTML = html;
+}
+
+function pickAnswer(qi, oi) {
+  answers[qi] = oi;
+  for (var i = 0; i < 4; i++) {
+    var el = document.getElementById('opt-' + qi + '-' + i);
+    if (el) el.classList.remove('sel');
+  }
+  var sel = document.getElementById('opt-' + qi + '-' + oi);
+  if (sel) sel.classList.add('sel');
+  var r = document.getElementById('r' + qi + 'o' + oi);
+  if (r) r.checked = true;
+  var done = answers.filter(function(a) { return a !== null; }).length;
+  document.getElementById('prog-fill').style.width = (done / 15 * 100) + '%';
+  document.getElementById('prog-label').textContent = 'Odpowiedziano: ' + done + ' z 15';
+}
+
+// ─────────────────────────────────────────────
+// OBLICZANIE WYNIKÓW
+// ─────────────────────────────────────────────
+function calcScores(ans) {
+  var sc = {BB:0, X:0, Y:0, Z:0};
+  var myths = 0;
+  ans.forEach(function(ai, qi) {
+    if (ai === null) return;
+    var opt = QS[qi].opts[ai];
+    sc.BB += opt.w.BB; sc.X += opt.w.X; sc.Y += opt.w.Y; sc.Z += opt.w.Z;
+    if (opt.myth) myths++;
+  });
+  var total = sc.BB + sc.X + sc.Y + sc.Z;
+  var flex = Math.min(100, Math.round(total / 30 * 100));
+  var awareness = Math.max(0, 100 - myths * 15);
+  var profile = flex >= 65 ? 'Ambasador' : flex >= 40 ? 'Mediator' : 'Odkrywca';
+  return { sc:sc, flex:flex, myths:myths, awareness:awareness, profile:profile };
+}
+
+// ─────────────────────────────────────────────
+// WYNIK INDYWIDUALNY
+// ─────────────────────────────────────────────
+function renderIndividual(name, res) {
+  var GC = {BB:'#2D1B4E', X:'#3D2460', Y:'#4A2C8A', Z:'#5B2D8E'};
+  var GN = {BB:'Baby Boomers', X:'Gen X', Y:'Millenialsi', Z:'Gen Z'};
+  var PT = {
+    Ambasador: { icon:'&#127775;', full:'Pokoleniowy Ambasador',
+      desc:'Rozumiesz r\u00f3\u017cnice pokoleniowe jako zas\u00f3b. Stosujesz r\u00f3\u017cne strategie i rozpoznajesz w\u0142asne automatyczne reakcje. Jeste\u015b gotowy/a do roli mediatora mi\u0119dzy pokoleniami.' },
+    Mediator: { icon:'&#128269;', full:'Rozwijaj\u0105cy si\u0119 Mediator',
+      desc:'Masz solidne podstawy \u2013 rozumiesz r\u00f3\u017cnorodno\u015b\u0107 pokoleniow\u0105, ale zdarzaj\u0105 Ci si\u0119 automatyczne reakcje. Technika 3K i \u0107wiczenia z webinaru dadz\u0105 Ci konkretne narz\u0119dzia do nast\u0119pnego poziomu.' },
+    Odkrywca: { icon:'&#128640;', full:'Odkrywca Pokole\u0144',
+      desc:'Masz wiele przekona\u0144 pokoleniowych do przepracowania \u2013 i to jest normalne! Wi\u0119kszo\u015b\u0107 z nas je ma. Ten webinar pomo\u017ce Ci zobaczy\u0107, co naprawd\u0119 stoi za zachowaniami r\u00f3\u017cnych pokole\u0144.' }
+  };
+  var p = PT[res.profile];
+  var flexBg = res.flex >= 65 ? '#1a6040' : res.flex >= 40 ? '#c27700' : '#8B0000';
+
+  // Zebrane mity
+  var mythsHtml = '';
+  answers.forEach(function(ai, qi) {
+    if (ai !== null && QS[qi].opts[ai].myth) {
+      mythsHtml += '<div class="myth-item">&#9888; ' + QS[qi].opts[ai].t + '</div>';
+    }
+  });
+  if (!mythsHtml) mythsHtml = '<div class="tip-item">&#10003; Brak aktywnych stereotyp\u00f3w w Twoich odpowiedziach!</div>';
+
+  // Rekomendacje
+  var tips = '';
+  if (res.sc.BB < 4) tips += '<div class="tip-item">&#128161; <strong>Baby Boomers:</strong> Zacznij od uznania ich do\u015bwiadczenia \u2013 to ich waluta w relacjach.</div>';
+  if (res.sc.X  < 4) tips += '<div class="tip-item">&#128161; <strong>Gen X:</strong> Daj autonomi\u0119 i konkretne wyniki. Bez motywacyjnych slogan\u00f3w.</div>';
+  if (res.sc.Y  < 4) tips += '<div class="tip-item">&#128161; <strong>Millenialsi:</strong> T\u0142umacz sens dzia\u0142a\u0144 i zapraszaj do dialogu. Cel wa\u017cniejszy ni\u017c proces.</div>';
+  if (res.sc.Z  < 4) tips += '<div class="tip-item">&#128161; <strong>Gen Z:</strong> B\u0105d\u017a autentyczny/a i transparentny/a. Wyja\u015bnij "po co" zanim dasz zadanie.</div>';
+  if (!tips) tips = '<div class="tip-item">&#10003; Wykazujesz elastyczno\u015b\u0107 wobec wszystkich pokole\u0144 \u2013 kontynuuj!</div>';
+
+  var genCells = ['BB','X','Y','Z'].map(function(g) {
+    return '<div class="gc" style="background:' + GC[g] + '22;border:1.5px solid ' + GC[g] + '">'
+      + '<div class="gl" style="color:' + GC[g] + '">' + GN[g] + '</div>'
+      + '<div class="gv" style="color:' + GC[g] + '">' + res.sc[g] + '</div>'
+      + '</div>';
+  }).join('');
+
+  document.getElementById('ind-results').innerHTML =
+    '<div class="res-box">'
+    + '<div class="res-head">'
+    + '<div class="res-title">' + p.icon + ' ' + p.full + '</div>'
+    + '<div class="res-sub">' + (name || 'Uczestnik') + ' &middot; wynik z webinaru</div>'
+    + '</div>'
+    + '<div class="res-body">'
+    + '<p style="font-size:13px;line-height:1.65;margin-bottom:18px;color:#555">' + p.desc + '</p>'
+    + '<div class="score-grid">'
+    + '<div class="sc" style="background:' + flexBg + '22;border:1.5px solid ' + flexBg + '">'
+    + '<div class="lbl" style="color:' + flexBg + '">Elastyczno\u015b\u0107</div>'
+    + '<div class="val" style="color:' + flexBg + '">' + res.flex + '%</div></div>'
+    + '<div class="sc" style="background:#FDF3D7;border:1.5px solid #D4A843">'
+    + '<div class="lbl" style="color:#c27700">\u015awiadomo\u015b\u0107 mit\u00f3w</div>'
+    + '<div class="val" style="color:#D4A843">' + res.awareness + '%</div></div>'
+    + '<div class="sc" style="background:#FDECEA;border:1.5px solid #c0392b">'
+    + '<div class="lbl" style="color:#8B0000">Stereotypy</div>'
+    + '<div class="val" style="color:#c0392b">' + res.myths + '</div></div>'
+    + '</div>'
+    + '<div class="gen-grid">' + genCells + '</div>'
+    + '<hr class="divider">'
+    + '<div class="ph3">Zidentyfikowane stereotypy</div>' + mythsHtml
+    + '<hr class="divider">'
+    + '<div class="ph3">Rekomendacje</div>' + tips
+    + '<hr class="divider">'
+    + '<div class="cta-box">'
+    + '<div class="ct">Webinar: Pokoleniowy Kod \u2013 Mity i Komunikacja</div>'
+    + '<div class="cs">szkolenia@via.warszawa.pl &middot; www.via.warszawa.pl</div>'
+    + '</div>'
+    + '</div></div>';
+
+  document.getElementById('ind-results').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ─────────────────────────────────────────────
+// SUBMIT
+// ─────────────────────────────────────────────
+async function submitTest() {
+  if (submitted) return;
+  var missing = answers.filter(function(a) { return a === null; }).length;
+  if (missing > 0) {
+    alert('Prosz\u0119 odpowiedzie\u0107 na wszystkie pytania. Pozosta\u0142o: ' + missing);
+    return;
+  }
+  var name = (document.getElementById('name-input').value || 'Uczestnik').trim();
+  var res = calcScores(answers);
+  var msg = document.getElementById('submit-msg');
+  msg.innerHTML = '<span class="spinner"></span> Zapisywanie...';
+  submitted = true;
+
+  var record = {
+    name: name, flex: res.flex, profile: res.profile,
+    myths: res.myths, awareness: res.awareness,
+    BB: res.sc.BB, X: res.sc.X, Y: res.sc.Y, Z: res.sc.Z,
+    ts: Date.now()
+  };
+
+  try {
+    await storageAdd(record);
+    msg.textContent = '\u2713 Wynik zapisany! Sprawdź dashboard prowadzącego.';
+    msg.classList.remove('submit-err');
+  } catch(e) {
+    msg.textContent = 'Wynik obliczony (błąd zapisu sieciowego).';
+    msg.classList.add('submit-err');
+  }
+
+  renderIndividual(name, res);
+}
+
+// ─────────────────────────────────────────────
+// DASHBOARD
+// ─────────────────────────────────────────────
+async function loadDashboard() {
+  var upd = document.getElementById('last-update');
+  if (upd) upd.textContent = 'Odświeżanie...';
+  var arr = [];
+  try { arr = await storageGet(); } catch(e) {}
+  renderDashboard(arr);
+  if (upd) {
+    var d = new Date();
+    upd.textContent = 'Ostatnia aktualizacja: '
+      + d.getHours() + ':' + String(d.getMinutes()).padStart(2,'0')
+      + ':' + String(d.getSeconds()).padStart(2,'0');
+  }
+}
+
+function renderDashboard(arr) {
+  var dc = document.getElementById('dash-content');
+  if (!arr || arr.length === 0) {
+    dc.innerHTML = '<div class="empty-state">'
+      + '<p>Czekam na uczestników...</p>'
+      + '<small>Gdy uczestnicy ukończą test i klikną "Zobacz moje wyniki",<br>ich dane pojawią się tutaj automatycznie.</small>'
+      + '</div>';
+    return;
+  }
+
+  var n = arr.length;
+  var avgFlex = Math.round(arr.reduce(function(s,r){return s+r.flex;},0) / n);
+  var avgMyths = Math.round(arr.reduce(function(s,r){return s+r.myths;},0) / n * 10) / 10;
+  var profiles = {Ambasador:0, Mediator:0, Odkrywca:0};
+  arr.forEach(function(r) { profiles[r.profile] = (profiles[r.profile]||0) + 1; });
+
+  var avgBB = Math.round(arr.reduce(function(s,r){return s+r.BB;},0)/n*10)/10;
+  var avgX  = Math.round(arr.reduce(function(s,r){return s+r.X;},0)/n*10)/10;
+  var avgY  = Math.round(arr.reduce(function(s,r){return s+r.Y;},0)/n*10)/10;
+  var avgZ  = Math.round(arr.reduce(function(s,r){return s+r.Z;},0)/n*10)/10;
+  var maxGen = Math.max(avgBB, avgX, avgY, avgZ) || 1;
+
+  var flexBg  = avgFlex  >= 65 ? '#1a6040' : avgFlex  >= 40 ? '#c27700' : '#8B0000';
+  var mythsBg = avgMyths <= 2  ? '#1a6040' : avgMyths <= 4  ? '#c27700' : '#8B0000';
+
+  // Rozkład mitów
+  var mythDist = {};
+  arr.forEach(function(r) {
+    var k = Math.min(r.myths, 8);
+    mythDist[k] = (mythDist[k]||0) + 1;
+  });
+
+  // Słupki generacji
+  var genBars = [
+    ['Baby Boomers', avgBB, '#2D1B4E'],
+    ['Gen X',        avgX,  '#3D2460'],
+    ['Millenialsi',  avgY,  '#4A2C8A'],
+    ['Gen Z',        avgZ,  '#5B2D8E']
+  ].map(function(g) {
+    var pct = Math.round(g[1] / maxGen * 100);
+    return '<div class="bar-row">'
+      + '<span class="bar-lbl">' + g[0] + '</span>'
+      + '<div class="bar-wrap"><div class="bar-fill" style="width:' + pct + '%;background:' + g[2] + '">'
+      + '<span class="bar-val">' + g[1].toFixed(1) + '</span></div></div></div>';
+  }).join('');
+
+  // Profile
+  var profData = [
+    ['Ambasador','#1a6040'], ['Mediator','#c27700'], ['Odkrywca','#8B0000']
+  ];
+  var profBoxes = profData.map(function(p) {
+    var cnt = profiles[p[0]] || 0;
+    var pct = Math.round(cnt / n * 100);
+    return '<div class="prof-box" style="border-color:' + p[1] + '20">'
+      + '<div class="pn" style="color:' + p[1] + '">' + p[0] + '</div>'
+      + '<div class="pv" style="color:' + p[1] + '">' + cnt + '</div>'
+      + '<div class="pp">' + pct + '%</div></div>';
+  }).join('');
+
+  // Pasek proporcji profili
+  var profBar = profData.map(function(p) {
+    var cnt = profiles[p[0]] || 0;
+    return '<div style="flex:' + (cnt||0.01) + ';height:10px;background:' + p[1] + ';border-radius:3px;transition:flex .7s;min-width:3px"></div>';
+  }).join('');
+
+  // Rozkład mitów
+  var mythRows = '';
+  for (var k = 0; k <= 8; k++) {
+    var cnt = mythDist[k] || 0;
+    if (cnt === 0) continue;
+    var pct = Math.round(cnt / n * 100);
+    var bg = k <= 2 ? '#1a6040' : k <= 4 ? '#c27700' : '#8B0000';
+    mythRows += '<div class="myth-bar-row">'
+      + '<div class="ml"><span>' + (k === 8 ? '8+' : k) + ' ' + (k === 1 ? 'stereotyp' : k <= 4 ? 'stereotypy' : 'stereotypów') + '</span>'
+      + '<span style="color:var(--gray)">' + cnt + ' os\u00f3b (' + pct + '%)</span></div>'
+      + '<div class="mb"><div class="mf" style="width:' + pct + '%;background:' + bg + '"></div></div>'
+      + '</div>';
+  }
+
+  // Lista uczestników (ostatnie 10)
+  var participantRows = arr.slice(-10).reverse().map(function(r) {
+    var pb = r.profile === 'Ambasador' ? '#1a6040' : r.profile === 'Mediator' ? '#c27700' : '#8B0000';
+    var lowestGen = ['BB','X','Y','Z'].reduce(function(a, g) {
+      return (r[g] < r[a]) ? g : a;
+    }, 'BB');
+    var genNames = {BB:'Baby Boomers', X:'Gen X', Y:'Millenialsi', Z:'Gen Z'};
+    return '<div class="participant-row">'
+      + '<span class="p-name">' + r.name + '</span>'
+      + '<span class="p-badge" style="background:' + pb + '22;color:' + pb + ';border-color:' + pb + '">'
+      + r.profile + ' ' + r.flex + '%</span>'
+      + '<span class="p-gen">Wyzwanie: ' + genNames[lowestGen] + '</span>'
+      + '</div>';
+  }).join('');
+
+  dc.innerHTML =
+    // Statystyki główne
+    '<div class="stat-row">'
+    + '<div class="stat"><div class="sl">Uczestników</div><div class="sv">' + n + '</div></div>'
+    + '<div class="stat"><div class="sl">Elastyczność śred.</div><div class="sv" style="color:' + flexBg + '">' + avgFlex + '%</div></div>'
+    + '<div class="stat"><div class="sl">Śred. stereotypy</div><div class="sv" style="color:' + mythsBg + '">' + avgMyths.toFixed(1) + '</div></div>'
+    + '</div>'
+
+    // Wyniki per pokolenie
+    + '<div class="chart-card">'
+    + '<div class="chart-title">Elastyczność wg pokolenia &ndash; średni wynik grupy</div>'
+    + genBars
+    + '<div style="font-size:10px;color:var(--gray);margin-top:6px">Wyższy wynik = lepsza elastyczność w komunikacji z tym pokoleniem (max 7.5 pkt)</div>'
+    + '</div>'
+
+    // Profile
+    + '<div class="chart-card">'
+    + '<div class="chart-title">Rozkład profili uczestników</div>'
+    + '<div class="profile-row">' + profBoxes + '</div>'
+    + '<div style="display:flex;gap:6px;margin-top:8px">' + profBar + '</div>'
+    + '</div>'
+
+    // Rozkład mitów
+    + '<div class="chart-card">'
+    + '<div class="chart-title">Rozkład aktywnych stereotypów (mitów)</div>'
+    + (mythRows || '<div style="color:var(--gray);font-size:12px">Brak danych</div>')
+    + '</div>'
+
+    // Lista uczestników
+    + '<div class="chart-card">'
+    + '<div class="chart-title">Uczestnicy (ostatnie 10 wyników)</div>'
+    + participantRows
+    + '</div>';
+}
+
+async function clearSession() {
+  if (!confirm('Na pewno wyczyścić wszystkie wyniki tej sesji?\nTej operacji nie można cofnąć.')) return;
+  await storageClear();
+  loadDashboard();
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+buildQuestions();
+</script>
+</body>
+</html>
